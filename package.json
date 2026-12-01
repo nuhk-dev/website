@@ -1,0 +1,5 @@
+{
+  "name": "nuhk-website",
+  "private": true,
+  "devDependencies": { "wrangler": "4.163.0" }
+}
