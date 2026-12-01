@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nuhk — Private security, coming soon</title>
 <meta name="description" content="Nuhk is a next-generation camera system for private security, coming soon. Open source under the MIT licence; runs on your own hardware, and recordings stay with you by default.">
@@ -292,12 +292,7 @@ h1 {
   line-height: 1.5;
   color: var(--muted);
 }
-.notify-done {
-  margin: 0;
-  padding: .58em 0;
-  font-weight: 600;
-  color: var(--fg);
-}
+.notify-note a { color: var(--accent); }
 .github {
   width: 100%;
   min-width: 0;
@@ -396,6 +391,21 @@ h1 {
   color: var(--accent);
   white-space: nowrap;
 }
+p.notify-done {
+  margin: 0;
+  padding: .58em 0;
+  font-weight: 600;
+  color: var(--fg);
+}
+p.notify-error {
+  margin: .2em 0 0;
+  font-size: clamp(.72rem, .95vw, .82rem);
+  line-height: 1.5;
+  color: #b42318;
+}
+@media (prefers-color-scheme: dark) {
+  p.notify-error { color: #ffb4a9; }
+}
 </style>
 </head>
 <body>
@@ -416,20 +426,20 @@ h1 {
         <p class="spookline-et" lang="et">Sinu nuhk, sinu teenistuses</p>
         <p class="domain">Your data, in your domain.</p>
         <p class="soon">Coming soon.</p>
-        <form class="notify">
+        <form class="notify" data-endpoint="/api/notify">
           <div class="notify-row">
             <label class="sr-only" for="notify-email">Email address</label>
             <input id="notify-email" name="email" type="email" required autocomplete="email" placeholder="you@example.com">
             <button type="submit">Notify me</button>
           </div>
-          <p class="notify-note">We'll email you once, when Nuhk launches. Nothing else, and we never share your address.</p>
+          <p class="notify-note">We'll email you once, when Nuhk launches. Nothing else, and we never share your address. <a href="#privacy">How we handle it</a></p>
         </form>
         <div class="github">
           <a class="gh" href="https://github.com/nuhk-dev" rel="noopener">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.55 0-.27-.01-1.17-.02-2.12-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 2.9-.39c.98 0 1.97.13 2.9.39 2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.8-.01 3.18 0 .31.21.67.8.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
             Follow nuhk-dev on GitHub
           </a>
-          <a class="gh" href="https://github.com/nuhk-dev/nuhk" rel="noopener">
+          <a class="gh" href="https://github.com/nuhk-dev/website" rel="noopener">
             <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2l2.9 6.26 6.85.63-5.16 4.55 1.52 6.72L12 16.9l-6.11 3.26 1.52-6.72L2.25 8.89l6.85-.63L12 2z"/></svg>
             Star on GitHub
           </a>
@@ -444,24 +454,24 @@ h1 {
     <p><em>Nuhk</em> is Estonian for a spook, a spy, an observer. The name is a nod to that heritage, and a not-so-subtle way to put the watching in your own hands: to let you observe and protect your own home. My ancestors had to go literally halfway across the world to make an independent life for themselves, because they couldn't trust the government. The cloud is a lot like that government.</p>
     <p class="about-tagline"><strong><em>If you don't trust it, you shouldn't have to.</em></strong></p>
   </section>
+  <section class="about" id="privacy" aria-labelledby="privacy-heading">
+    <div class="flagrule" aria-hidden="true"><span></span><span></span><span></span></div>
+    <h2 id="privacy-heading">Your email address</h2>
+    <p>If you ask to be notified, we keep your email address and the date you gave it, in a database at Cloudflare, which hosts this site. We use it for one thing: a single email when Nuhk launches. We don't share it, sell it or add it to any other list, and once the launch email has gone out we delete the whole list.</p>
+    <p>You can take your address off the list at any time:</p>
+    <form class="notify" data-endpoint="/api/remove">
+      <div class="notify-row">
+        <label class="sr-only" for="remove-email">Email address</label>
+        <input id="remove-email" name="email" type="email" required autocomplete="email" placeholder="you@example.com">
+        <button type="submit">Remove my address</button>
+      </div>
+    </form>
+  </section>
   <footer class="fineprint">
     <span>Open source under the MIT licence.</span>
     <span>Runs on your own hardware, and recordings stay with you by default.</span>
   </footer>
 </div>
-<script>
-(function () {
-  var form = document.querySelector('.notify');
-  if (!form) return;
-  form.addEventListener('submit', function (event) {
-    event.preventDefault();
-    var done = document.createElement('p');
-    done.className = 'notify-done';
-    done.setAttribute('role', 'status');
-    done.textContent = "Thanks. We'll let you know when Nuhk launches.";
-    form.replaceWith(done);
-  });
-})();
-</script>
+<script src="/app.js" defer></script>
 </body>
 </html>
