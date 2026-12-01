@@ -1,5 +1,7 @@
 {
   "name": "nuhk-website",
   "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test" },
   "devDependencies": { "wrangler": "4.163.0" }
 }
