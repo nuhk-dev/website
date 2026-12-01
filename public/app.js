@@ -14,9 +14,11 @@
         error = document.createElement('p');
         error.className = 'notify-error';
         error.setAttribute('role', 'alert');
+        error.textContent = message;
         form.appendChild(error);
+      } else {
+        error.textContent = message;
       }
-      error.textContent = message;
     }
 
     form.addEventListener('submit', function (event) {
