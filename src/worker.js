@@ -15,6 +15,7 @@ export const ALLOWED_ORIGIN = "https://nuhk.dev";
 
 const MAX_BODY_BYTES = 2048;
 const MAX_SUBSCRIBERS = 20000;
+export const MAX_CONFIRMATIONS_PER_DAY = 200;
 const DAY_MS = 24 * 60 * 60 * 1000;
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 const ONE_CLICK = "List-Unsubscribe=One-Click";
@@ -29,6 +30,8 @@ const MESSAGES = {
   forbidden: "Forbidden.",
   sendFailed:
     "We couldn't send the confirmation email. Please try again later.",
+  tooManySignups: "Too many sign-ups today. Please try again tomorrow.",
+  tooManyTries: "Too many tries. Please wait a minute and try again.",
 };
 
 const FORBIDDEN_EMAIL_CHARS = /[<>()\[\],;:"\\]/;
@@ -66,6 +69,12 @@ function methodNotAllowed() {
 
 function today() {
   return new Date().toISOString().slice(0, 10);
+}
+
+// D1 reports a lost insert race as a UNIQUE / PRIMARY KEY constraint failure.
+function isConstraintError(error) {
+  const message = String(error && error.message ? error.message : error);
+  return /UNIQUE constraint failed|PRIMARY KEY|SQLITE_CONSTRAINT/i.test(message);
 }
 
 // 32 random bytes as unpadded base64url: 43 characters.
@@ -175,12 +184,30 @@ async function handleNotify(request, env) {
   if (error) return error;
 
   try {
+    // Per-visitor limit. Skipped when the binding is absent (tests, local runs).
+    if (env.NOTIFY_LIMIT) {
+      const { success } = await env.NOTIFY_LIMIT.limit({
+        key: request.headers.get("cf-connecting-ip") || "unknown",
+      });
+      if (!success) return failure(MESSAGES.tooManyTries, 429);
+    }
+
     const row = await env.DB.prepare(
       "SELECT COUNT(*) AS n FROM subscribers"
     ).first();
     const count = row && row.n != null ? Number(row.n) : 0;
     if (count >= MAX_SUBSCRIBERS) {
       return failure(MESSAGES.full, 503);
+    }
+
+    const todayRow = await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM subscribers WHERE confirmed_at IS NULL AND last_sent_at >= ?1"
+    )
+      .bind(today())
+      .first();
+    const sentToday = todayRow && todayRow.n != null ? Number(todayRow.n) : 0;
+    if (sentToday >= MAX_CONFIRMATIONS_PER_DAY) {
+      return failure(MESSAGES.tooManySignups, 503);
     }
 
     const existing = await env.DB.prepare(
@@ -194,11 +221,20 @@ async function handleNotify(request, env) {
       const now = new Date().toISOString();
       const addedAt = now.slice(0, 10);
 
-      await env.DB.prepare(
-        "INSERT INTO subscribers (email, added_at, confirmed_at, token, last_sent_at) VALUES (?1, ?2, NULL, ?3, ?4)"
-      )
-        .bind(email, addedAt, token, now)
-        .run();
+      try {
+        await env.DB.prepare(
+          "INSERT INTO subscribers (email, added_at, confirmed_at, token, last_sent_at) VALUES (?1, ?2, NULL, ?3, ?4)"
+        )
+          .bind(email, addedAt, token, now)
+          .run();
+      } catch (error) {
+        // Another sign-up inserted this address first. Treat it as the usual
+        // "already sent within 24 hours": no second email, normal 200.
+        if (isConstraintError(error)) {
+          return jsonResponse({ ok: true, message: MESSAGES.notify });
+        }
+        throw error;
+      }
 
       try {
         await sendConfirmation(env, email, token);

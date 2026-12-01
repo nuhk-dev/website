@@ -1,13 +1,20 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import worker, { ALLOWED_ORIGIN, isValidToken, newToken } from "../src/worker.js";
+import worker, {
+  ALLOWED_ORIGIN,
+  MAX_CONFIRMATIONS_PER_DAY,
+  isValidToken,
+  newToken,
+} from "../src/worker.js";
 
 const NOTIFY_OK =
   "Check your inbox: we've sent you a link to confirm your address.";
 const SEND_FAILED =
   "We couldn't send the confirmation email. Please try again later.";
 const FULL = "The list is full for now.";
+const TOO_MANY_SIGNUPS = "Too many sign-ups today. Please try again tomorrow.";
+const TOO_MANY_TRIES = "Too many tries. Please wait a minute and try again.";
 const GENERIC_ERROR = "Something went wrong. Please try again later.";
 const ONE_CLICK = "List-Unsubscribe=One-Click";
 
@@ -48,6 +55,7 @@ function makeDb(initialRows = []) {
   return {
     rows,
     prepared: 0,
+    state: { insertConflict: false },
     prepare(sql) {
       this.prepared += 1;
       const db = this;
@@ -61,6 +69,17 @@ function makeDb(initialRows = []) {
         async run() {
           if (sql.startsWith("INSERT INTO subscribers")) {
             const [email, addedAt, token, lastSentAt] = this.params;
+            if (db.state.insertConflict) {
+              // Simulate a competing sign-up that won the race.
+              rows.set(email.toLowerCase(), {
+                email,
+                added_at: addedAt,
+                confirmed_at: null,
+                token,
+                last_sent_at: lastSentAt,
+              });
+              throw new Error("UNIQUE constraint failed: subscribers.email");
+            }
             rows.set(email.toLowerCase(), {
               email,
               added_at: addedAt,
@@ -107,6 +126,24 @@ function makeDb(initialRows = []) {
           throw new Error(`Unsupported run statement: ${sql}`);
         },
         async first() {
+          if (
+            sql.startsWith(
+              "SELECT COUNT(*) AS n FROM subscribers WHERE confirmed_at IS NULL AND last_sent_at >="
+            )
+          ) {
+            const [cutoff] = this.params;
+            let n = 0;
+            for (const row of rows.values()) {
+              if (
+                row.confirmed_at == null &&
+                row.last_sent_at != null &&
+                row.last_sent_at >= cutoff
+              ) {
+                n += 1;
+              }
+            }
+            return { n };
+          }
           if (sql.startsWith("SELECT COUNT(*)")) {
             return { n: rows.size };
           }
@@ -411,6 +448,115 @@ test("a full list answers 503 without inserting", async () => {
   await assertJson(response, 503, { ok: false, message: FULL });
   assert.equal(env.DB.rows.size, 20000);
   assert.equal(env.DB.rows.has("new@example.com"), false);
+  assert.equal(env.EMAIL.calls.length, 0);
+});
+
+test("the daily confirmation cap answers 503 without inserting or emailing", async () => {
+  const now = new Date().toISOString();
+  const rows = [];
+  for (let i = 0; i < MAX_CONFIRMATIONS_PER_DAY; i++) {
+    rows.push({
+      email: `user${i}@example.com`,
+      added_at: dayOffset(0),
+      confirmed_at: null,
+      token: `t${i}`,
+      last_sent_at: now,
+    });
+  }
+  const env = makeEnv(rows);
+
+  const response = await call(env, "/api/notify", {
+    body: JSON.stringify({ email: "new@example.com" }),
+  });
+
+  await assertJson(response, 503, { ok: false, message: TOO_MANY_SIGNUPS });
+  assert.equal(env.DB.rows.size, MAX_CONFIRMATIONS_PER_DAY);
+  assert.equal(env.DB.rows.has("new@example.com"), false);
+  assert.equal(env.EMAIL.calls.length, 0);
+});
+
+test("the daily cap counts only unconfirmed rows sent today", async () => {
+  const now = new Date().toISOString();
+  const rows = [];
+  for (let i = 0; i < MAX_CONFIRMATIONS_PER_DAY - 1; i++) {
+    rows.push({
+      email: `user${i}@example.com`,
+      added_at: dayOffset(0),
+      confirmed_at: null,
+      token: `t${i}`,
+      last_sent_at: now,
+    });
+  }
+  // Old sends and already-confirmed rows do not count toward today's cap.
+  rows.push({
+    email: "old@example.com",
+    added_at: dayOffset(3),
+    confirmed_at: null,
+    token: "old",
+    last_sent_at: isoHoursAgo(48),
+  });
+  rows.push({
+    email: "confirmed@example.com",
+    added_at: dayOffset(0),
+    confirmed_at: dayOffset(0),
+    token: "confirmed",
+    last_sent_at: now,
+  });
+  const env = makeEnv(rows);
+
+  const response = await call(env, "/api/notify", {
+    body: JSON.stringify({ email: "new@example.com" }),
+  });
+
+  await assertJson(response, 200, { ok: true, message: NOTIFY_OK });
+  assert.equal(env.DB.rows.size, MAX_CONFIRMATIONS_PER_DAY + 2);
+  assert.equal(env.EMAIL.calls.length, 1);
+});
+
+test("the rate limiter answering no is 429 with no DB write", async () => {
+  const env = makeEnv();
+  env.NOTIFY_LIMIT = {
+    async limit() {
+      return { success: false };
+    },
+  };
+
+  const response = await call(env, "/api/notify");
+
+  await assertJson(response, 429, { ok: false, message: TOO_MANY_TRIES });
+  assert.equal(env.DB.prepared, 0);
+  assert.equal(env.DB.rows.size, 0);
+  assert.equal(env.EMAIL.calls.length, 0);
+});
+
+test("a passed rate limit lets the sign-up through", async () => {
+  const env = makeEnv();
+  const keys = [];
+  env.NOTIFY_LIMIT = {
+    async limit({ key }) {
+      keys.push(key);
+      return { success: true };
+    },
+  };
+
+  const response = await worker.fetch(
+    makeRequest("/api/notify", { headers: { "cf-connecting-ip": "203.0.113.7" } }),
+    env
+  );
+
+  await assertJson(response, 200, { ok: true, message: NOTIFY_OK });
+  assert.deepEqual(keys, ["203.0.113.7"]);
+  assert.equal(env.EMAIL.calls.length, 1);
+});
+
+test("a lost insert race answers 200 without a second email", async () => {
+  const env = makeEnv();
+  env.DB.state.insertConflict = true;
+
+  const response = await call(env, "/api/notify");
+
+  await assertJson(response, 200, { ok: true, message: NOTIFY_OK });
+  assert.equal(env.DB.rows.size, 1);
   assert.equal(env.EMAIL.calls.length, 0);
 });
 
