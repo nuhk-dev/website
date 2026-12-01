@@ -42,3 +42,11 @@ jobs:
             sleep 10
           done
           echo "The notify endpoint did not reject a bad address"; exit 1
+      - name: Confirmation links reject a bad token
+        run: |
+          for i in 1 2 3 4 5 6; do
+            status=$(curl -sS -m 15 -o /dev/null -w "%{http_code}" "https://nuhk.dev/confirm?t=bad") || status=000
+            [ "$status" = "404" ] && { echo "404"; exit 0; }
+            sleep 10
+          done
+          echo "The confirm endpoint did not reject a bad token"; exit 1
