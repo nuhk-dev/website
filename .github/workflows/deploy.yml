@@ -2,7 +2,7 @@ name: Deploy
 on:
   push:
     branches: [main]
-    paths: ["public/**", "wrangler.jsonc", "package*.json", ".github/workflows/deploy.yml"]
+    paths: ["public/**", "src/**", "migrations/**", "test/**", "wrangler.jsonc", "package*.json", ".github/workflows/deploy.yml"]
   workflow_dispatch:
 permissions: { contents: read }
 concurrency: deploy
@@ -17,6 +17,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: "24" }
       - run: npm ci --ignore-scripts
+      - run: npm test
       - run: npx wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -29,3 +30,15 @@ jobs:
             sleep 10
           done
           echo "nuhk.dev is not serving this commit's page"; exit 1
+      - name: The notify Worker is live and rejects a bad address
+        run: |
+          for i in 1 2 3 4 5 6; do
+            status=$(curl -sS -m 15 -o /dev/null -w "%{http_code}" \
+              -X POST https://nuhk.dev/api/notify \
+              -H "Origin: https://nuhk.dev" \
+              -H "Content-Type: application/json" \
+              --data '{"email":"not-an-address"}') || status=000
+            [ "$status" = "400" ] && { echo "400"; exit 0; }
+            sleep 10
+          done
+          echo "The notify endpoint did not reject a bad address"; exit 1
