@@ -8,7 +8,6 @@ const MAX_SUBSCRIBERS = 20000;
 
 const MESSAGES = {
   notify: "Thanks. We'll let you know when Nuhk launches.",
-  remove: "If that address was on the list, it's gone.",
   full: "The list is full for now.",
   error: "Something went wrong. Please try again later.",
   badEmail: "Please enter a valid email address.",
@@ -135,26 +134,11 @@ async function handleNotify(request, env) {
   }
 }
 
-async function handleRemove(request, env) {
-  const { error, email } = await readEmail(request);
-  if (error) return error;
-
-  try {
-    await env.DB.prepare("DELETE FROM subscribers WHERE email = ?1")
-      .bind(email)
-      .run();
-    return jsonResponse({ ok: true, message: MESSAGES.remove });
-  } catch {
-    return failure(MESSAGES.error, 500);
-  }
-}
-
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
 
     if (pathname === "/api/notify") return handleNotify(request, env);
-    if (pathname === "/api/remove") return handleRemove(request, env);
 
     return env.ASSETS.fetch(request);
   },
