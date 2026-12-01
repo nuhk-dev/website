@@ -432,7 +432,7 @@ p.notify-error {
             <input id="notify-email" name="email" type="email" required autocomplete="email" placeholder="you@example.com">
             <button type="submit">Notify me</button>
           </div>
-          <p class="notify-note">We'll email you once, when Nuhk launches. Nothing else, and we never share your address.</p>
+          <p class="notify-note">We'll email you when Nuhk launches and when major releases drop. Nothing else, and we never share your address.</p>
           <p class="notify-note"><a href="#privacy">How we handle it</a></p>
         </form>
         <div class="github">
@@ -458,15 +458,7 @@ p.notify-error {
   <section class="about" id="privacy" aria-labelledby="privacy-heading">
     <div class="flagrule" aria-hidden="true"><span></span><span></span><span></span></div>
     <h2 id="privacy-heading">Your email address</h2>
-    <p>If you ask to be notified, we keep your email address and the date you gave it, in a database at Cloudflare, which hosts this site. We use it for one thing: a single email when Nuhk launches. We don't share it, sell it or add it to any other list, and once the launch email has gone out we delete the whole list.</p>
-    <p>You can take your address off the list at any time:</p>
-    <form class="notify" data-endpoint="/api/remove">
-      <div class="notify-row">
-        <label class="sr-only" for="remove-email">Email address</label>
-        <input id="remove-email" name="email" type="email" required autocomplete="email" placeholder="you@example.com">
-        <button type="submit">Remove my address</button>
-      </div>
-    </form>
+    <p>If you ask to be notified, we keep your email address and the date you gave it, in a database at Cloudflare, which hosts this site. We use it for two things: a single email when Nuhk launches, and future emails when major releases drop. We don't share it, sell it or add it to any other list, and you have a personalised link in the footer of every email for removal.</p>
   </section>
   <footer class="fineprint">
     <span>Open source under the MIT licence.</span>

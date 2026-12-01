@@ -139,27 +139,6 @@ test("notify trims spaces around the address", async () => {
   assert.equal(env.DB.rows.get("person@example.com").email, "person@example.com");
 });
 
-test("remove deletes an address case-insensitively", async () => {
-  const env = makeEnv([{ email: "a@x.com", added_at: "2026-01-01" }]);
-
-  const response = await call(env, "/api/remove", {
-    body: JSON.stringify({ email: "A@X.com" }),
-  });
-
-  await assertJson(response, 200, { ok: true, message: REMOVE_OK });
-  assert.equal(env.DB.rows.size, 0);
-});
-
-test("removing an unknown address answers the same", async () => {
-  const env = makeEnv();
-
-  const response = await call(env, "/api/remove", {
-    body: JSON.stringify({ email: "nobody@example.com" }),
-  });
-
-  await assertJson(response, 200, { ok: true, message: REMOVE_OK });
-});
-
 test("a non-POST method is 405 with Allow: POST", async () => {
   const env = makeEnv();
 
@@ -291,7 +270,7 @@ test("a full list answers 503 without inserting", async () => {
   assert.equal(env.DB.rows.has("new@example.com"), false);
 });
 
-test("other paths are served by ASSETS", async () => {
+test("other paths, including /api/remove, are served by ASSETS", async () => {
   const env = makeEnv();
   let seen = null;
   env.ASSETS.fetch = async (request) => {
@@ -320,15 +299,13 @@ test("a D1 error answers 500", async () => {
   await assertJson(response, 500, { ok: false, message: GENERIC_ERROR });
 });
 
-test("a D1 error on remove answers 500", async () => {
+
+test("there is no open removal endpoint: POST /api/remove deletes nothing", async () => {
   const env = makeEnv();
-  env.DB = {
-    prepare() {
-      throw new Error("boom");
-    },
-  };
-
-  const response = await call(env, "/api/remove");
-
-  await assertJson(response, 500, { ok: false, message: GENERIC_ERROR });
+  await worker.fetch(new Request("https://nuhk.dev/api/notify", { method: "POST", headers: { Origin: ALLOWED_ORIGIN, "Content-Type": "application/json" }, body: JSON.stringify({ email: "keep@example.com" }) }), env);
+  env.ASSETS.fetch = async () => new Response("not found", { status: 404 });
+  const response = await worker.fetch(new Request("https://nuhk.dev/api/remove", { method: "POST", headers: { Origin: ALLOWED_ORIGIN, "Content-Type": "application/json" }, body: JSON.stringify({ email: "keep@example.com" }) }), env);
+  assert.equal(response.status, 404);
+  const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM subscribers").first();
+  assert.equal(Number(n.n), 1);
 });
