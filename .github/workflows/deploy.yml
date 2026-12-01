@@ -20,11 +20,12 @@ jobs:
       - run: npx wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-      - name: The live page is this page
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: The live page is this page, and nothing has been added to it
         run: |
+          UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36"
           for i in 1 2 3 4 5 6; do
-            curl -fsS -m 15 -o live.html https://nuhk.dev/ && cmp -s live.html public/index.html && { echo same; exit 0; }
+            curl -fsS -m 15 -A "$UA" -H "Accept: text/html" -o live.html https://nuhk.dev/ && cmp -s live.html public/index.html && { echo same; exit 0; }
             sleep 10
           done
           echo "nuhk.dev is not serving this commit's page"; exit 1
