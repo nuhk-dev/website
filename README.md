@@ -6,6 +6,23 @@ notify list. No cookies, trackers or outside requests.
 Change a file, open a pull request, merge it: the Deploy workflow uploads what changed and checks the live page.
 The deploy token can update this one Worker and nothing else.
 
+## Styles
+
+Every colour, font and size comes from the Nuhk style guide,
+[nuhk-dev/style](https://github.com/nuhk-dev/style), a dev dependency pinned to a tag in `package.json`:
+
+- `public/style/tokens.css` is the guide's generated `tokens.css`, copied by `npm run style` and committed.
+  Don't edit it; a test fails if it differs from the package's file.
+- `public/site.css` (the home page) and `public/pages.css` (the confirm and unsubscribe pages) use only
+  `var(--…)` from it. There is no `<style>` element and no `style` attribute, so the CSP allows `style-src 'self'` only.
+- The email's inline styles come from `emailStyle()` in `@nuhk-dev/style/email`; the Worker build bundles it.
+- `npm test` runs `nuhk-style-check src public`, which fails on any raw colour, raw length or inline style.
+
+To take a new version of the guide: change the tag in `package.json` (`github:nuhk-dev/style#vX.Y.Z`),
+run `npm install`, then `npm run style`, and commit `package.json`, `package-lock.json` and
+`public/style/tokens.css` together. A value the site needs that the guide doesn't have is added to the guide
+first, never here.
+
 ## The notify list
 
 If you ask to be notified, we store your email address, the UTC date you signed up, the UTC date you
