@@ -30,6 +30,17 @@ jobs:
             sleep 10
           done
           echo "nuhk.dev is not serving this commit's page"; exit 1
+      - name: The stylesheets are served
+        run: |
+          for path in /style/tokens.css /site.css /pages.css; do
+            ok=
+            for i in 1 2 3 4 5 6; do
+              status=$(curl -sS -m 15 -o /dev/null -w "%{http_code}" "https://nuhk.dev$path") || status=000
+              [ "$status" = "200" ] && { echo "$path 200"; ok=1; break; }
+              sleep 10
+            done
+            [ -n "$ok" ] || { echo "$path is not served (last status $status)"; exit 1; }
+          done
       - name: The notify Worker is live and rejects a bad address
         run: |
           for i in 1 2 3 4 5 6; do
