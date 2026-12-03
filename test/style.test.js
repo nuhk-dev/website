@@ -49,9 +49,19 @@ test("the home page takes its styles from the stylesheets only", () => {
   assert.ok(!html.includes("unsafe-inline"));
 });
 
+const FAVICON = '<link rel="icon" type="image/svg+xml" href="/favicon.svg">';
+
+test("the home page's favicon is the style guide's file, and its CSP lets it load", () => {
+  const html = read("src/index.html");
+  assert.ok(html.includes(FAVICON), FAVICON);
+  assert.equal(html.match(/<link rel="icon"/g).length, 1, "one favicon link");
+  assert.ok(!html.includes("data:image"), "no hand-written data: favicon");
+  assert.match(html, /img-src 'self'[ ;]/);
+});
+
 test("public/_headers keeps the strict CSP, with style-src 'self'", () => {
   const headers = read("public/_headers");
-  assert.ok(headers.includes("Content-Security-Policy: default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\n"));
+  assert.ok(headers.includes("Content-Security-Policy: default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'\n"));
 });
 
 test("the confirm and unsubscribe pages link the stylesheets instead of embedding CSS", async () => {
@@ -62,13 +72,15 @@ test("the confirm and unsubscribe pages link the stylesheets instead of embeddin
     assert.ok(!/<style\b/i.test(html), "no <style> element");
     assert.ok(!/\sstyle\s*=/i.test(html), "no style attribute");
     assert.match(response.headers.get("content-security-policy"), /(^|; )style-src 'self';/);
+    assert.ok(html.includes(FAVICON), FAVICON);
+    assert.match(response.headers.get("content-security-policy"), /(^|; )img-src 'self'[ ;]/);
   }
 });
 
-test("the Worker runs first only for its own paths, never for the stylesheets", () => {
+test("the Worker runs first only for its own paths, never for the stylesheets or the favicon", () => {
   const config = JSON.parse(read("wrangler.jsonc").replace(/^\s*\/\/.*$/gm, ""));
   const first = config.assets.run_worker_first;
-  for (const path of ["/style/tokens.css", "/site.css", "/pages.css"]) {
+  for (const path of ["/style/tokens.css", "/site.css", "/pages.css", "/favicon.svg"]) {
     const covered = first.some((pattern) =>
       pattern.endsWith("/*") ? path.startsWith(pattern.slice(0, -1)) : path === pattern
     );
