@@ -2,6 +2,12 @@
   "name": "nuhk-website",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --test" },
-  "devDependencies": { "wrangler": "4.163.0" }
+  "scripts": {
+    "style": "node scripts/style.mjs",
+    "test": "node --test && nuhk-style-check src public"
+  },
+  "devDependencies": {
+    "@nuhk-dev/style": "github:nuhk-dev/style#v0.2.0",
+    "wrangler": "4.163.0"
+  }
 }

@@ -6,6 +6,29 @@ notify list. No cookies, trackers or outside requests.
 Change a file, open a pull request, merge it: the Deploy workflow uploads what changed and checks the live page.
 The deploy token can update this one Worker and nothing else.
 
+## Styles
+
+Every colour, font and size comes from the Nuhk style guide,
+[nuhk-dev/style](https://github.com/nuhk-dev/style), a dev dependency in `package.json` (for now the
+`feature/merge-v0.2` branch, the v0.2 proposal; it goes back to a tag once that is released):
+
+- `public/style/tokens.css` is the guide's generated `tokens.css`, copied by `npm run style` and committed.
+  Don't edit it; a test fails if it differs from the package's file.
+- `public/site.css` (the home page) and `public/pages.css` (the confirm and unsubscribe pages) use only
+  `var(--…)` from it. A size that grows with the screen is a `clamp()` between two tokens. The one written-out
+  width is the guide's breakpoint `bp-medium` (600px) in `@media`, which can't read `var()`.
+  There is no `<style>` element and no `style` attribute, so the CSP allows `style-src 'self'` only.
+- The home page's source is `src/index.html`. `npm run style` builds `public/index.html` from it, writing the
+  browser-bar `theme-color` tags from the guide's `bg` token (a `<meta>` can't read CSS). Edit `src/index.html`,
+  never `public/index.html`; a test fails if the two disagree.
+- The email's inline styles come from `emailStyle()` in `@nuhk-dev/style/email`; the Worker build bundles it.
+- `npm test` runs `nuhk-style-check src public`, which fails on any raw colour, raw length or inline style.
+
+To take a new version of the guide: change the tag in `package.json` (`github:nuhk-dev/style#vX.Y.Z`),
+run `npm install`, then `npm run style`, and commit `package.json`, `package-lock.json`,
+`public/style/tokens.css` and `public/index.html` together. A value the site needs that the guide doesn't have
+is added to the guide first, never here.
+
 ## The notify list
 
 If you ask to be notified, we store your email address, the UTC date you signed up, the UTC date you

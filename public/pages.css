@@ -1,0 +1,61 @@
+/* The /confirm and /unsubscribe pages (src/pages.js). Every value comes from /style/tokens.css (nuhk-dev/style). */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--body);
+  font-size: var(--t-m);
+  line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased;
+}
+.flagrule {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  height: var(--art-flag);
+  flex: none;
+  outline: var(--hairline) solid var(--line);
+  outline-offset: calc(-1 * var(--hairline));
+}
+.flagrule span:nth-child(1) { background: var(--flag-blue); }
+.flagrule span:nth-child(2) { background: var(--flag-black); }
+.flagrule span:nth-child(3) { background: var(--flag-white); }
+main {
+  flex: 1 1 auto;
+  width: 100%;
+  max-width: var(--max-dialog);
+  margin-inline: auto;
+  padding: clamp(var(--s5), 8vmin, var(--s8)) clamp(var(--s4), 5vw, var(--s6));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--s4);
+}
+h1 {
+  margin: 0;
+  font-family: var(--display);
+  font-weight: var(--w-heavy);
+  font-size: var(--t-2xl-fluid);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--ls-heading);
+}
+p { margin: 0; font-size: var(--t-m); }
+form { margin: var(--s2) 0 0; }
+button {
+  height: var(--tap);
+  padding: 0 var(--s4);
+  border: var(--hairline) solid var(--accent);
+  border-radius: var(--r-m);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: inherit;
+  font-weight: var(--w-semibold);
+  cursor: pointer;
+}
+.home { margin-top: var(--s2); font-size: var(--t-s); }
+.home a { color: var(--accent); }
