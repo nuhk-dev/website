@@ -19,7 +19,7 @@ const GENERIC_ERROR = "Something went wrong. Please try again later.";
 const ONE_CLICK = "List-Unsubscribe=One-Click";
 
 const CSP =
-  "default-src 'none'; style-src 'unsafe-inline'; img-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
+  "default-src 'none'; style-src 'self'; img-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
 
 function dayOffset(days) {
   return new Date(Date.now() - days * 24 * 60 * 60 * 1000)
