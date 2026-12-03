@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "style": "node -e \"fs.mkdirSync('public/style', { recursive: true }); fs.copyFileSync('node_modules/@nuhk-dev/style/dist/tokens.css', 'public/style/tokens.css')\"",
-    "test": "node --test"
+    "test": "node --test && nuhk-style-check src public"
   },
   "devDependencies": {
     "@nuhk-dev/style": "github:nuhk-dev/style#v0.1.0",
