@@ -7,7 +7,7 @@
     "test": "node --test && nuhk-style-check src public"
   },
   "devDependencies": {
-    "@nuhk-dev/style": "github:nuhk-dev/style#feature/merge-v0.2",
+    "@nuhk-dev/style": "github:nuhk-dev/style#v0.2.0",
     "wrangler": "4.163.0"
   }
 }
