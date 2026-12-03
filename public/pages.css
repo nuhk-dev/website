@@ -1,4 +1,4 @@
-/* The /confirm and /unsubscribe pages (src/pages.js). Colours, fonts and sizes come from /style/tokens.css (nuhk-dev/style). */
+/* The /confirm and /unsubscribe pages (src/pages.js). Every value comes from /style/tokens.css (nuhk-dev/style). */
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
@@ -11,26 +11,26 @@ body {
   color: var(--fg);
   font-family: var(--body);
   font-size: var(--t-m);
-  line-height: 1.45;
+  line-height: var(--lh-body);
   -webkit-font-smoothing: antialiased;
 }
 .flagrule {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  height: 6px;
+  height: var(--art-flag);
   flex: none;
   outline: var(--hairline) solid var(--line);
   outline-offset: calc(-1 * var(--hairline));
 }
-.flagrule span:nth-child(1) { background: #0072ce; }
-.flagrule span:nth-child(2) { background: #000000; }
-.flagrule span:nth-child(3) { background: #ffffff; }
+.flagrule span:nth-child(1) { background: var(--flag-blue); }
+.flagrule span:nth-child(2) { background: var(--flag-black); }
+.flagrule span:nth-child(3) { background: var(--flag-white); }
 main {
   flex: 1 1 auto;
   width: 100%;
-  max-width: 34rem;
+  max-width: var(--max-dialog);
   margin-inline: auto;
-  padding: clamp(28px, 8vmin, 72px) clamp(20px, 5vw, 40px);
+  padding: clamp(var(--s5), 8vmin, var(--s8)) clamp(var(--s4), 5vw, var(--s6));
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -39,23 +39,23 @@ main {
 h1 {
   margin: 0;
   font-family: var(--display);
-  font-weight: 800;
-  font-size: clamp(1.8rem, 5vw, 2.6rem);
-  line-height: 1.1;
-  letter-spacing: -.02em;
+  font-weight: var(--w-heavy);
+  font-size: var(--t-2xl-fluid);
+  line-height: var(--lh-tight);
+  letter-spacing: var(--ls-heading);
 }
-p { margin: 0; font-size: clamp(var(--t-m), 1.4vw, 1.1rem); }
+p { margin: 0; font-size: var(--t-m); }
 form { margin: var(--s2) 0 0; }
 button {
-  padding: .62em 1.2em;
+  height: var(--tap);
+  padding: 0 var(--s4);
   border: var(--hairline) solid var(--accent);
-  border-radius: 10px;
+  border-radius: var(--r-m);
   background: var(--accent);
   color: var(--on-accent);
   font: inherit;
   font-weight: var(--w-semibold);
   cursor: pointer;
 }
-@media (prefers-color-scheme: dark) { button { color: var(--bg); } }
-.home { margin-top: var(--s2); font-size: .9rem; }
+.home { margin-top: var(--s2); font-size: var(--t-s); }
 .home a { color: var(--accent); }
