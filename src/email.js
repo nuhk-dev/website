@@ -1,5 +1,8 @@
 // Every message Nuhk sends shares the same footer, so later emails (launch,
-// releases) can reuse it. No images and no tracking of any kind.
+// releases) can reuse it. No images and no tracking of any kind. Every inline
+// style comes from the style guide's email styles (nuhk-dev/style).
+
+import { emailStyle } from "@nuhk-dev/style/email";
 
 const SITE = "https://nuhk.dev";
 
@@ -35,17 +38,23 @@ export function footer({ token }) {
       `Remove your address from the list: ${url}`,
     ].join("\n"),
     html:
-      '<p style="margin:0;color:#56627c;font-size:14px;line-height:1.5;">' +
+      '<p style="' +
+      emailStyle("footer") +
+      '">' +
       "--<br>" +
       'Nuhk: your spook, working for you. <a href="' +
       escapeHtml(SITE) +
-      '" style="color:#3853b8;">' +
+      '" style="' +
+      emailStyle("link") +
+      '">' +
       escapeHtml(SITE) +
       "</a><br>" +
       "Remove your address from the list: " +
       '<a href="' +
       escapeHtml(url) +
-      '" style="color:#3853b8;">' +
+      '" style="' +
+      emailStyle("link") +
+      '">' +
       escapeHtml(url) +
       "</a>" +
       "</p>",
@@ -67,15 +76,27 @@ export function confirmationEmail({ token }) {
   ].join("\n");
 
   const html =
-    '<!doctype html><html lang="en"><body style="margin:0;padding:24px;background:#eef1f6;color:#18223a;font-family:\'Figtree\',\'Avenir Next\',system-ui,sans-serif;font-size:16px;line-height:1.45;">' +
-    '<div style="max-width:520px;margin:0 auto;background:#fbfcfe;border:1px solid #cbd3e1;border-radius:12px;padding:24px;">' +
-    '<p style="margin:0 0 16px;">Someone, hopefully you, asked to be told when Nuhk launches.</p>' +
-    '<p style="margin:0 0 16px;">Confirm your address: <a href="' +
+    '<!doctype html><html lang="en"><body style="' +
+    emailStyle("body") +
+    '">' +
+    '<div style="' +
+    emailStyle("container") +
+    '">' +
+    '<p style="' +
+    emailStyle("text") +
+    '">Someone, hopefully you, asked to be told when Nuhk launches.</p>' +
+    '<p style="' +
+    emailStyle("text") +
+    '">Confirm your address: <a href="' +
     escapeHtml(url) +
-    '" style="color:#3853b8;">' +
+    '" style="' +
+    emailStyle("link") +
+    '">' +
     escapeHtml(url) +
     "</a></p>" +
-    '<p style="margin:0 0 24px;">If this wasn\'t you, ignore this email. We delete addresses that aren\'t confirmed within 7 days.</p>' +
+    '<p style="' +
+    emailStyle("text") +
+    '">If this wasn\'t you, ignore this email. We delete addresses that aren\'t confirmed within 7 days.</p>' +
     shared.html +
     "</div></body></html>";
 
