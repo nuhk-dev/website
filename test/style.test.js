@@ -13,8 +13,27 @@ test("public/style/tokens.css is the style guide's file, unchanged (run npm run 
 
 const CSS_LINKS = ['<link rel="stylesheet" href="/style/tokens.css">'];
 
-test("the home page takes its styles from the stylesheets only", () => {
+test("public/index.html is built from src/index.html (run npm run style)", async () => {
+  const { homePage, MARKER } = await import("../scripts/style.mjs");
+  const built = read("public/index.html");
+  assert.equal(built, homePage(read("src/index.html")));
+  assert.equal(built.split("\n", 1)[0], MARKER);
+});
+
+test("the theme-color tags come from the style guide's bg token, in both modes", async () => {
+  const { light, dark } = await import("@nuhk-dev/style/theme");
   const html = read("public/index.html");
+  const tags = [...html.matchAll(/<meta name="theme-color" content="([^"]*)"(?: media="([^"]*)")?>/g)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(tags, [
+    [light.bg, undefined],
+    [light.bg, "(prefers-color-scheme: light)"],
+    [dark.bg, "(prefers-color-scheme: dark)"],
+  ]);
+  assert.ok(!/#[0-9a-f]{3,8}\b/i.test(read("src/index.html")), "src/index.html holds no colour");
+});
+
+test("the home page takes its styles from the stylesheets only", () => {
+  const html = read("src/index.html");
   for (const link of [...CSS_LINKS, '<link rel="stylesheet" href="/site.css">']) assert.ok(html.includes(link), link);
   assert.ok(!/<style\b/i.test(html), "no <style> element");
   assert.ok(!/\sstyle\s*=/i.test(html), "no style attribute");
