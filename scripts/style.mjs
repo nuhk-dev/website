@@ -1,9 +1,10 @@
 // npm run style: takes the look from the style guide (@nuhk-dev/style).
 // 1. Copies its generated tokens.css to public/style/tokens.css.
-// 2. Builds public/index.html from src/index.html, writing the browser-bar theme-color
+// 2. Copies its favicon (the spook, dist/spook/favicon.svg) to public/favicon.svg.
+// 3. Builds public/index.html from src/index.html, writing the browser-bar theme-color
 //    tags from the guide's bg token. A <meta> can't read CSS, so this is the only way the
 //    colour gets into the page without being written by hand.
-// Both outputs are committed; test/style.test.js fails if either is stale.
+// All outputs are committed; test/style.test.js fails if any is stale.
 
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -31,6 +32,7 @@ export function homePage(source) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   mkdirSync(`${root}public/style`, { recursive: true });
   copyFileSync(`${root}node_modules/@nuhk-dev/style/dist/tokens.css`, `${root}public/style/tokens.css`);
+  copyFileSync(`${root}node_modules/@nuhk-dev/style/dist/spook/favicon.svg`, `${root}public/favicon.svg`);
   writeFileSync(`${root}public/index.html`, homePage(readFileSync(`${root}src/index.html`, "utf8")));
-  console.log("wrote public/style/tokens.css and public/index.html");
+  console.log("wrote public/style/tokens.css, public/favicon.svg and public/index.html");
 }

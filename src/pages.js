@@ -1,6 +1,7 @@
 // The small HTML pages returned by /confirm and /unsubscribe. Their look is in
 // public/pages.css on the style guide's tokens (public/style/tokens.css), both
-// served as static files; the page loads no fonts, images or scripts.
+// served as static files, with the style guide's favicon (/favicon.svg); the page
+// loads no fonts, other images or scripts.
 
 const PAGE_HEADERS = {
   "Content-Type": "text/html; charset=utf-8",
@@ -8,7 +9,7 @@ const PAGE_HEADERS = {
   "Referrer-Policy": "no-referrer",
   "X-Content-Type-Options": "nosniff",
   "Content-Security-Policy":
-    "default-src 'none'; style-src 'self'; img-src data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
+    "default-src 'none'; style-src 'self'; img-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'",
 };
 
 function escapeHtml(value) {
@@ -34,6 +35,7 @@ function layout({ heading, sentence, form = "", status = 200 }) {
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="no-referrer">
 <title>${heading} — Nuhk</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="stylesheet" href="/style/tokens.css">
 <link rel="stylesheet" href="/pages.css">
 </head>
