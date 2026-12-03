@@ -2,6 +2,12 @@
   "name": "nuhk-website",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --test" },
-  "devDependencies": { "wrangler": "4.163.0" }
+  "scripts": {
+    "style": "node -e \"fs.mkdirSync('public/style', { recursive: true }); fs.copyFileSync('node_modules/@nuhk-dev/style/dist/tokens.css', 'public/style/tokens.css')\"",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "@nuhk-dev/style": "github:nuhk-dev/style#v0.1.0",
+    "wrangler": "4.163.0"
+  }
 }
